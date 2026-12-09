@@ -1,10 +1,12 @@
 # Supabase pauses free projects after a week with no activity.
-# This pings the database every 3 days so it stays awake until the wedding.
+# This pings the database twice a day (and retries if Supabase has a blip)
+# so it stays awake until the wedding.
 name: Keep Supabase awake
 
 on:
   schedule:
-    - cron: '17 6 */3 * *'
+    - cron: '17 6 * * *'
+    - cron: '43 18 * * *'
   workflow_dispatch:
 
 jobs:
@@ -16,4 +18,12 @@ jobs:
         run: |
           URL=$(grep -oP "supabaseUrl:\s*'\K[^']+" config.js)
           KEY=$(grep -oP "supabaseKey:\s*'\K[^']+" config.js)
-          curl -fsS -X POST "$URL/rest/v1/rpc/ping" -H "apikey: $KEY" -H "Content-Type: application/json" -d '{}'
+          for try in 1 2 3 4 5; do
+            # a real query against the guest table, not just "hello"
+            code=$(curl -s -o /dev/null -w '%{http_code}' -X POST "$URL/rest/v1/rpc/get_std" \
+              -H "apikey: $KEY" -H "Content-Type: application/json" -d '{"p_code":"keepalive-ping"}')
+            echo "Try $try: Supabase answered $code"
+            [ "$code" = "200" ] && exit 0
+            sleep 120
+          done
+          exit 1
