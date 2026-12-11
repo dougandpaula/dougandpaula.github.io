@@ -1,6 +1,6 @@
 {
-  "name": "Our Calendar",
-  "short_name": "Our Calendar",
+  "name": "It's a Date",
+  "short_name": "It's a Date",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
