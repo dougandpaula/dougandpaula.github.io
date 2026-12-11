@@ -66,7 +66,6 @@ summary{cursor:pointer;font-weight:600}
 <label for="where">Where (optional)</label>
 <input id="where" placeholder="Place or address">
 
-<label class="check"><input id="invite" type="checkbox" checked> Invite (email in Settings)</label>
 
 <a id="go" class="off" href="#" target="_blank" rel="noopener">Add to calendar</a>
 <a id="ics" class="off alt" href="#">Or save as a calendar file (.ics)</a>
@@ -75,10 +74,8 @@ summary{cursor:pointer;font-weight:600}
 <details id="set">
   <summary>Settings</summary>
   <p style="margin:8px 0 0;font-size:14px;opacity:.8">Saved on this phone only – nothing is stored on the web page.</p>
-  <label for="acct">Calendar account</label>
+  <label for="acct">Calendar account (optional)</label>
   <input id="acct" type="email">
-  <label for="doug">Email to invite</label>
-  <input id="doug" type="email">
   <button id="clear" type="button">Clear the form</button>
 </details>
 </main>
@@ -86,11 +83,10 @@ summary{cursor:pointer;font-weight:600}
 <script>
 {
 const $ = id => document.getElementById(id);
-const DEF = {acct:'', doug:''};
+const DEF = {acct:''};
 const store = {get(k){try{return localStorage.getItem(k)}catch(e){return null}}, set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 $('acct').value = store.get('acct') || DEF.acct;
-$('doug').value = store.get('doug') || DEF.doug;
-['acct','doug'].forEach(k => $(k).addEventListener('change', () => { store.set(k, $(k).value.trim()); build(); }));
+['acct'].forEach(k => $(k).addEventListener('change', () => { store.set(k, $(k).value.trim()); build(); }));
 
 const MONTHS = ['january','february','march','april','may','june','july','august','september','october','november','december'];
 const MON_RE = '(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)';
@@ -140,7 +136,6 @@ function parse(text){
   const out = {};
   const cut = re => { const m = s.match(re); if (m) s = s.replace(m[0], ' '); return m; };
 
-  if (cut(/\b(invite|and invite|with) doug\b/)) out.invite = true;
   if (cut(/\ball[ -]day( event)?\b/)) out.allday = true;
 
   let m, d = null, t = today();
@@ -224,7 +219,6 @@ function apply(o){
   if (o.date) $('date').value = o.date;
   $('allday').checked = !!o.allday || (!o.start && !!o.date);
   if (o.start) { $('start').value = o.start; $('end').value = o.end || ''; }
-  if (o.invite) $('invite').checked = true;
   syncTimes(); build();
 }
 
@@ -247,7 +241,6 @@ function build(){
   }
   const p = new URLSearchParams({action:'TEMPLATE', text:title, dates, ctz:'Europe/London'});
   if ($('where').value.trim()) p.set('location', $('where').value.trim());
-  if ($('invite').checked && $('doug').value.trim()) p.set('add', $('doug').value.trim());
   const a = $('acct').value.trim();
   if (a) p.set('authuser', a);
   go.href = 'https://calendar.google.com/calendar/' + (a ? 'u/' + encodeURIComponent(a) + '/' : '') + 'render?' + p.toString();
@@ -271,7 +264,6 @@ function icsText(){
     L.push('DTSTART:' + z(st), 'DTEND:' + z(en));
   }
   if ($('where').value.trim()) L.push('LOCATION:' + esc($('where').value.trim()));
-  if ($('invite').checked && $('doug').value.trim()) L.push('ATTENDEE;RSVP=TRUE:mailto:' + $('doug').value.trim());
   L.push('END:VEVENT','END:VCALENDAR');
   return L.join('\r\n');
 }
@@ -285,11 +277,11 @@ $('ics').addEventListener('click', e => {
   setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 });
 
-['title','date','start','end','where','invite','allday'].forEach(id => $(id).addEventListener('input', () => { syncTimes(); build(); }));
+['title','date','start','end','where','allday'].forEach(id => $(id).addEventListener('input', () => { syncTimes(); build(); }));
 $('said').addEventListener('input', () => apply(parse($('said').value)));
 $('clear').addEventListener('click', () => {
   ['said','title','date','start','end','where'].forEach(id => $(id).value = '');
-  $('allday').checked = false; $('invite').checked = true; syncTimes(); build();
+  $('allday').checked = false; syncTimes(); build();
 });
 
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -315,7 +307,6 @@ if (!SR) {
   };
   mic.addEventListener('click', () => { if (listening) rec.stop(); else { try { rec.start(); } catch (e) {} } });
 }
-if (!$('acct').value) { $('set').open = true; }
 syncTimes(); build();
 }
 </script>
