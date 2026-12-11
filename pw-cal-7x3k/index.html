@@ -112,7 +112,7 @@ const store = {get(k){try{return localStorage.getItem(k)}catch(e){return null}},
 $('acct').value = store.get('acct') || '';
 $('acct').addEventListener('change', () => { store.set('acct', $('acct').value.trim()); build(); });
 $('gear').addEventListener('click', () => $('set').classList.toggle('open'));
-$('fixes').value = store.get('fixes') ?? 'Allen = Alan';
+$('fixes').value = store.get('fixes') ?? "Allen = Alan\npages = Paige's";
 const fixList = () => $('fixes').value.split('\n').map(l => l.split('=').map(x => x.trim())).filter(x => x.length === 2 && x[0] && x[1]);
 const fix = t => { for (const [a, b] of fixList()) t = t.replace(new RegExp('\\b' + a.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b', 'gi'), b); return t; };
 $('fixes').addEventListener('change', () => { store.set('fixes', $('fixes').value); const t = $('said').value; if (t) { $('said').value = fix(t); apply(parseAll($('said').value)); } });
@@ -166,6 +166,8 @@ function parse(text){
   const cut = re => { const m = s.match(re); if (m) s = s.replace(m[0], ' '); return m; };
 
   if (cut(/\ball[ -]day( event)?\b/)) out.allday = true;
+  const late = !!cut(/\b(till|until|til|to|and)\s+(late|the end of the night|whenever)\b/);
+  s = s.replace(/\b(around|about|roughly|approximately|approx|ish|or so)\b/g,' ');
 
   let m, d = null, t = today();
   if ((m = cut(/\bday after tomorrow\b/))) { d = new Date(t); d.setDate(d.getDate()+2); }
@@ -217,6 +219,7 @@ function parse(text){
     if (!ap && morn && h >= 12 && +m[1] !== 12) h -= 12;
     out.start = hm(h, m[2]);
   }
+  if (out.start && !out.end && late) out.end = '23:59';
   if (out.start && !out.end) {
     let mins = 60;
     if ((m = cut(/\bfor\s+(an?|one|two|three|four|\d+(?:\.5)?)\s*(hours?|hrs?|minutes?|mins?)\b/))) {
