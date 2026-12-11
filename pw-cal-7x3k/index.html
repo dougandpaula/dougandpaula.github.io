@@ -197,13 +197,17 @@ function parse(text){
     out.end = hm(Math.min(Math.floor(e/60), 23), Math.floor(e/60) > 23 ? 59 : e % 60);
   }
 
+  s = s.replace(/\b(oh|um+|er+m?|uh+|ah+|actually|sorry|i mean|no wait|wait|let me think|let me see|i think|i don'?t know(\s+(the|what)\s+(day|date|time)(\s+it is)?)?|and it'?s|it'?s|it is|that'?s|so|right|anyway|basically)\b/g,' ')
+       .replace(/\b(in|on|into)\s+(the|my|our)\s+(phone|mobile)\b/g,' ')
+       .replace(/^.*?\b(saying|called|that says|which says|named|titled)\s+/,' ');
+  if (out.date) s = s.replace(new RegExp('\\b((on|this|next|the)\\s+)*(' + DAYS.join('|') + ')\\b','g'),' ');
   s = s.replace(/\b(please|can you|could you|for me|okay|ok)\b/g,' ')
        .replace(/\b(add|put|create|make|book|new)\b/g,' ')
        .replace(/\b(a|an|the)?\s*(calendar|diary)\s*(entry|event|appointment)?\b/g,' ')
        .replace(/\b(entry|event)\b/g,' ')
        .replace(/\b(to|in|on|into)\s+(my|the|our)\s*(?=\s)/g,' ')
        .replace(/\s+/g,' ').trim()
-       .replace(/^(for|called|on|at|from|a|an|the|to|and)\s+/,'')
+       .replace(/^((for|called|on|at|from|a|an|the|to|and|in|into|with)\s+)+/,'')
        .replace(/\s+(on|at|from|to|and|for)$/,'');
   const orig = {};
   for (const w of text.replace(/[,!?]/g,' ').split(/\s+/)) { const k = w.toLowerCase(); if (!(k in orig)) orig[k] = w; }
