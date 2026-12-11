@@ -128,12 +128,15 @@ function normalise(t){
   s = s.replace(/\bhalf past (\d{1,2})\b/g,'$1:30').replace(/\bquarter past (\d{1,2})\b/g,'$1:15')
        .replace(/\bquarter to (\d{1,2})\b/g,(m,h) => ((+h + 10) % 12 + 1) + ':45');
   s = s.replace(/\b(\d{1,2})\s*o'?\s?clock\b/g,'at $1:00').replace(/\bat at\b/g,'at');
+  s = s.replace(/\bmidnight\b/g,'11:59pm');
   s = s.replace(/\b(\d{1,2}(?::\d{2})?)\s+(am|pm)\b/g,'$1$2');
   return s.replace(/\s+/g,' ');
 }
 
 function parse(text){
   let s = normalise(text);
+  const eve = /\b(dinner|tea|evening|tonight|night|party|drinks|pub|supper|film|cinema|theatre|show|takeaway|meal out|date night)\b/.test(s);
+  const morn = /\b(breakfast|brunch|morning)\b/.test(s);
   const out = {};
   const cut = re => { const m = s.match(re); if (m) s = s.replace(m[0], ' '); return m; };
 
@@ -167,16 +170,28 @@ function parse(text){
   const T = '(\\d{1,2})(?:[:.](\\d{2}))?\\s*(am|pm|a\\.m\\.|p\\.m\\.)?';
   if ((m = cut(new RegExp('\\b(?:from\\s+|between\\s+)?' + T + '\\s*(?:to|till|until|til|and|-|–)\\s*' + T + '\\b')))) {
     const eAp = clean(m[6]), sAp = clean(m[3]);
-    let eh = eAp ? hour24(m[4], eAp) : guessHour(m[4]);
-    let sh = sAp ? hour24(m[1], sAp) : (eAp ? hour24(m[1], eAp) : guessHour(m[1]));
-    if (!sAp && sh > eh) sh -= 12;
-    if (sh < 0) sh += 12;
+    const opts = (h, ap) => ap ? [hour24(h, ap)] : (+h === 12 ? [12, 0] : [+h, +h + 12]);
+    let best = null;
+    for (const a of opts(m[1], sAp)) for (const b of opts(m[4], eAp)) {
+      let sc = 0;
+      if (b <= a) sc += 100;
+      if (b - a > 8) sc += 10;
+      for (const x of [a, b]) if (x < 7 || x > 23) sc += 3;
+      if (eve && a < 12) sc += 5;
+      if (morn && a >= 12) sc += 5;
+      if (sc === 0 && a === guessHour(m[1])) sc -= 0.5;
+      if (!best || sc < best[0]) best = [sc, a, b];
+    }
+    let sh = best[1], eh = best[2];
     out.start = hm(sh, m[2]); out.end = hm(eh, m[5]);
   } else if ((m = cut(/\b(?:at\s+)?(noon|midday)\b/))) {
     out.start = '12:00';
   } else if ((m = cut(new RegExp('\\bat\\s+' + T + '(?:\\s*o\\s*clock)?\\b'))) || (m = cut(new RegExp('\\b(\\d{1,2})(?:[:.](\\d{2}))?\\s*(am|pm|a\\.m\\.|p\\.m\\.)')))) {
     const ap = clean(m[3]);
-    out.start = hm(ap ? hour24(m[1], ap) : guessHour(m[1]), m[2]);
+    let h = ap ? hour24(m[1], ap) : guessHour(m[1]);
+    if (!ap && eve && h < 12) h += 12;
+    if (!ap && morn && h >= 12 && +m[1] !== 12) h -= 12;
+    out.start = hm(h, m[2]);
   }
   if (out.start && !out.end) {
     let mins = 60;
@@ -197,6 +212,9 @@ function parse(text){
        .replace(/\s+/g,' ').trim()
        .replace(/^(for|called|on|at|from|a|an|the|to|and)\s+/,'')
        .replace(/\s+(on|at|from|to|and|for)$/,'');
+  const orig = {};
+  for (const w of text.replace(/[,!?]/g,' ').split(/\s+/)) { const k = w.toLowerCase(); if (!(k in orig)) orig[k] = w; }
+  s = s.split(' ').map(w => orig[w] || w).join(' ');
   out.title = s ? s.charAt(0).toUpperCase() + s.slice(1) : '';
   return out;
 }
