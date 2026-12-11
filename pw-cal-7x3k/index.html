@@ -60,6 +60,8 @@ textarea{height:62px;resize:none}
 
 <div id="set">
   <p>Saved on this phone only.</p>
+  <label for="pass">Passcode</label>
+  <input id="pass" type="password" autocomplete="off" style="margin-bottom:10px">
   <label for="acct">Calendar account (optional)</label>
   <input id="acct" type="email" placeholder="name@gmail.com">
   <label for="fixes" style="margin-top:10px">Spelling fixes – one per line</label>
@@ -109,6 +111,16 @@ try { const c = await import('https://cdn.jsdelivr.net/npm/chrono-node@2/+esm');
 {
 const $ = id => document.getElementById(id);
 const store = {get(k){try{return localStorage.getItem(k)}catch(e){return null}}, set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const SCRIPT_URL = '';
+$('pass').value = store.get('pass') || '';
+$('pass').addEventListener('change', () => store.set('pass', $('pass').value.trim()));
+const useAI = () => !!(SCRIPT_URL && $('pass').value.trim());
+async function callScript(body){
+  const r = await fetch(SCRIPT_URL, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify(Object.assign({key: $('pass').value.trim()}, body))});
+  const j = await r.json();
+  if (!j.ok) throw new Error(j.error || 'Failed');
+  return j;
+}
 $('acct').value = store.get('acct') || '';
 $('acct').addEventListener('change', () => { store.set('acct', $('acct').value.trim()); build(); });
 $('gear').addEventListener('click', () => $('set').classList.toggle('open'));
@@ -288,7 +300,7 @@ function apply(o){
   if (o.title) $('title').value = o.title;
   if (o.date) $('date').value = o.date;
   $('allday').checked = !!o.allday || (!o.start && !!o.date);
-  if (o.start) { $('start').value = o.start; $('end').value = o.end || ''; }
+  if (o.start) { $('start').value = o.start; $('end').value = o.end || ''; } else if (o.allday) { $('start').value = ''; $('end').value = ''; }
   syncTimes(); build();
 }
 function syncTimes(){ $('times').style.display = $('allday').checked ? 'none' : ''; }
@@ -327,6 +339,20 @@ function summary(){
 }
 function showResult(){ $('v-talk').hidden = true; $('v-result').hidden = false; if (!$('date').value || !$('title').value.trim()) $('edit').hidden = false; }
 function showTalk(){ $('v-result').hidden = true; $('v-talk').hidden = false; $('edit').hidden = true; }
+$('go').addEventListener('click', async e => {
+  if (!useAI() || $('go').classList.contains('off')) return;
+  e.preventDefault();
+  const go = $('go'), href = go.href;
+  go.textContent = 'Adding…'; go.classList.add('off');
+  try {
+    await callScript({action:'add', event:{title: $('title').value.trim(), date: $('date').value, allDay: $('allday').checked || !$('start').value, start: $('start').value, end: $('end').value}});
+    go.textContent = 'Added ✓';
+    setTimeout(() => { go.textContent = 'Add to calendar'; ['said','title','date','start','end'].forEach(id => $(id).value = ''); $('allday').checked = false; syncTimes(); build(); showTalk(); say('Added to your calendar ✓', 'Tap to add another.'); }, 1500);
+  } catch (err) {
+    go.textContent = 'Add to calendar'; go.classList.remove('off');
+    window.open(href, '_blank');
+  }
+});
 $('change').addEventListener('click', () => { $('edit').hidden = !$('edit').hidden; });
 
 function icsText(){
@@ -387,7 +413,15 @@ if (!SR) {
     committed = fix(text()); finals = []; interim = '';
     $('said').value = committed;
     $('live').textContent = '';
-    if (committed) { apply(parseAll(committed)); say('Tap and tell me', 'what it is, which day and what time'); showResult(); }
+    if (committed && useAI()) {
+      say('Working it out…', '');
+      const names = fixList().map(([a, b]) => a + ' = ' + b).join('; ');
+      callScript({action:'parse', text: committed, names})
+        .then(j => { const e = j.event; apply({title: e.title, date: e.date, allday: e.allDay, start: e.start, end: e.end}); })
+        .catch(() => apply(parseAll(committed)))
+        .finally(() => { say('Tap and tell me', 'what it is, which day and what time'); showResult(); });
+    }
+    else if (committed) { apply(parseAll(committed)); say('Tap and tell me', 'what it is, which day and what time'); showResult(); }
     else say('Tap and tell me', "I didn't catch anything – try again.");
   }
   function stop(){ want = false; try { rec && rec.stop(); } catch (e) { finish(); } }
