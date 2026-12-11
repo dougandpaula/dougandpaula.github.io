@@ -49,6 +49,8 @@ textarea{height:62px;resize:none}
   <p>Saved on this phone only.</p>
   <label for="acct">Calendar account (optional)</label>
   <input id="acct" type="email" placeholder="name@gmail.com">
+  <label for="fixes" style="margin-top:10px">Spelling fixes – one per line</label>
+  <textarea id="fixes" style="height:84px" placeholder="Allen = Alan"></textarea>
   <button id="clear" type="button">Clear the form</button>
 </div>
 
@@ -85,6 +87,10 @@ const store = {get(k){try{return localStorage.getItem(k)}catch(e){return null}},
 $('acct').value = store.get('acct') || '';
 $('acct').addEventListener('change', () => { store.set('acct', $('acct').value.trim()); build(); });
 $('gear').addEventListener('click', () => $('set').classList.toggle('open'));
+$('fixes').value = store.get('fixes') ?? 'Allen = Alan';
+const fixList = () => $('fixes').value.split('\n').map(l => l.split('=').map(x => x.trim())).filter(x => x.length === 2 && x[0] && x[1]);
+const fix = t => { for (const [a, b] of fixList()) t = t.replace(new RegExp('\\b' + a.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b', 'gi'), b); return t; };
+$('fixes').addEventListener('change', () => { store.set('fixes', $('fixes').value); const t = $('said').value; if (t) { $('said').value = fix(t); apply(parse($('said').value)); } });
 
 const MONTHS = ['january','february','march','april','may','june','july','august','september','october','november','december'];
 const MON_RE = '(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)';
@@ -281,7 +287,7 @@ $('ics').addEventListener('click', e => {
 });
 
 ['title','date','start','end','where','allday'].forEach(id => $(id).addEventListener('input', () => { syncTimes(); build(); }));
-$('said').addEventListener('input', () => apply(parse($('said').value)));
+$('said').addEventListener('input', () => apply(parse(fix($('said').value))));
 $('clear').addEventListener('click', () => {
   ['said','title','date','start','end','where'].forEach(id => $(id).value = '');
   $('allday').checked = false; syncTimes(); build();
@@ -301,7 +307,7 @@ if (!SR) {
   function finish(){
     clearTimeout(silence); clearTimeout(cap);
     mic.classList.remove('on');
-    committed = text(); finals = []; interim = '';
+    committed = fix(text()); finals = []; interim = '';
     $('said').value = committed;
     if (committed) { apply(parse(committed)); say('Check the details', 'then tap Add to calendar.'); }
     else say('Tap to speak', "Didn't catch anything – try again.");
