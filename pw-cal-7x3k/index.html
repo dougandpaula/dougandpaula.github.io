@@ -9,33 +9,46 @@
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
-:root{--bg:#f7f3ee;--ink:#231b2b;--plum:#3b2a4a;--accent:#d63a63;--soft:#ece4ed;--line:#d8cfd9}
-@media (prefers-color-scheme:dark){:root{--bg:#17121c;--ink:#f1ecf3;--plum:#4a3560;--soft:#261e2e;--line:#3a3044}}
+:root{--bg:#f7f3ee;--ink:#231b2b;--plum:#3b2a4a;--accent:#d63a63;--soft:#ece4ed;--line:#d8cfd9;--card:#ffffff}
+@media (prefers-color-scheme:dark){:root{--bg:#17121c;--ink:#f1ecf3;--plum:#4a3560;--soft:#261e2e;--line:#3a3044;--card:#221a29}}
 *{box-sizing:border-box}
 html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-main{max-width:520px;margin:0 auto;padding:12px 16px 16px;display:flex;flex-direction:column;gap:9px;min-height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:520px;margin:0 auto;padding:12px 18px 20px;display:flex;flex-direction:column;min-height:100%}
 header{display:flex;align-items:center;justify-content:space-between}
 h1{font-size:20px;margin:0}
-#gear{background:none;border:0;color:var(--ink);opacity:.7;font-size:22px;width:44px;height:40px;cursor:pointer}
-.mic{display:flex;align-items:center;gap:14px}
-#mic{flex:none;width:92px;height:92px;border-radius:50%;border:0;background:var(--plum);color:#fff;display:grid;place-items:center;box-shadow:0 6px 18px rgba(59,42,74,.35);cursor:pointer}
-#mic svg{width:40px;height:40px}
+#gear{background:none;border:0;color:var(--ink);opacity:.6;font-size:24px;width:44px;height:44px;cursor:pointer}
+[hidden]{display:none!important}
+#v-talk{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:22px;padding-bottom:40px}
+#mic{width:170px;height:170px;border-radius:50%;border:0;background:var(--plum);color:#fff;display:grid;place-items:center;box-shadow:0 10px 30px rgba(59,42,74,.4);cursor:pointer}
+#mic svg{width:72px;height:72px}
 #mic.on{background:var(--accent);animation:pulse 1.2s infinite}
-@keyframes pulse{50%{box-shadow:0 0 0 14px rgba(214,58,99,.15)}}
+@keyframes pulse{50%{box-shadow:0 0 0 22px rgba(214,58,99,.15)}}
 @media (prefers-reduced-motion:reduce){#mic.on{animation:none}}
-#status{font-size:14px;opacity:.8}
-#status b{display:block;font-size:16px;opacity:1}
+#status b{display:block;font-size:24px;margin-bottom:4px}
+#status{font-size:16px;opacity:.85;max-width:320px}
+#live{font-style:italic;opacity:.75;min-height:1.4em;max-width:340px}
+#v-result{flex:1;display:flex;flex-direction:column;gap:14px;padding-top:18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px}
+#s-said{font-size:14px;opacity:.65;margin:0 0 12px;font-style:italic;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#s-title{font-size:26px;font-weight:700;line-height:1.2;margin:0 0 12px}
+.s-line{font-size:19px;margin:4px 0}
+.s-line span{opacity:.6;display:inline-block;width:62px;font-size:15px}
+.need{color:var(--accent);font-weight:600}
+#go{display:block;text-align:center;padding:17px;border-radius:16px;background:var(--accent);color:#fff;font-weight:700;font-size:20px;text-decoration:none}
+#go.off{opacity:.35;pointer-events:none}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.btn2{padding:13px;border-radius:14px;border:2px solid var(--line);background:none;color:var(--ink);font:inherit;font-size:16px;font-weight:600;cursor:pointer}
+#edit{display:flex;flex-direction:column;gap:10px}
 label{display:block;font-size:13px;font-weight:600;margin:0 0 3px;opacity:.85}
 input,textarea{width:100%;font:inherit;font-size:16px;padding:9px 11px;border:1px solid var(--line);border-radius:10px;background:var(--soft);color:var(--ink);min-height:44px}
 textarea{height:62px;resize:none}
 .row{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:end}
 .check{display:flex;align-items:center;gap:9px;font-weight:600;font-size:15px;min-height:44px;margin:0;opacity:1}
 .check input{width:24px;height:24px;min-height:0}
-#go{display:block;text-align:center;padding:14px;border-radius:14px;background:var(--plum);color:#fff;font-weight:700;font-size:18px;text-decoration:none;margin-top:4px}
-#go.off,#ics.off{opacity:.4;pointer-events:none}
-#ics{display:block;text-align:center;font-size:14px;color:var(--ink);opacity:.75;padding:6px}
-#set{display:none;background:var(--soft);border-radius:12px;padding:12px}
+#ics{display:block;text-align:center;font-size:14px;color:var(--ink);opacity:.7;padding:6px}
+#ics.off{opacity:.3;pointer-events:none}
+#set{display:none;background:var(--soft);border-radius:12px;padding:12px;margin-top:8px}
 #set.open{display:block}
 #set p{margin:0 0 8px;font-size:13px;opacity:.8}
 #clear{margin-top:10px;background:none;border:1px solid var(--line);color:var(--ink);padding:9px 14px;border-radius:10px;font:inherit;font-size:15px}
@@ -54,30 +67,41 @@ textarea{height:62px;resize:none}
   <button id="clear" type="button">Clear the form</button>
 </div>
 
-<div class="mic">
+<section id="v-talk">
   <button id="mic" aria-label="Tap to speak"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11z"/></svg></button>
-  <div id="status"><b>Tap to speak</b>Take your time – tap again when you've finished.</div>
-</div>
+  <div id="status"><b>Tap and tell me</b>what it is, which day and what time</div>
+  <div id="live"></div>
+</section>
 
-<div><label for="said">What you said</label>
-<textarea id="said" placeholder="Lunch at Mum's, Saturday 3rd January, 2 till 4"></textarea></div>
+<section id="v-result" hidden>
+  <div class="card">
+    <p id="s-said"></p>
+    <p id="s-title"></p>
+    <p class="s-line"><span>When</span><b id="s-date"></b></p>
+    <p class="s-line"><span>Time</span><b id="s-time"></b></p>
+    <p class="s-line" id="s-where-row"><span>Where</span><b id="s-where"></b></p>
+  </div>
+  <a id="go" class="off" href="#" target="_blank" rel="noopener">Add to calendar</a>
+  <div class="two">
+    <button class="btn2" id="again" type="button">Try again</button>
+    <button class="btn2" id="change" type="button">Change details</button>
+  </div>
 
-<div><label for="title">Event</label><input id="title" placeholder="What is it?"></div>
-
-<div class="row">
-  <div><label for="date">Date</label><input id="date" type="date"></div>
-  <label class="check"><input id="allday" type="checkbox"> All day</label>
-</div>
-
-<div class="row" id="times">
-  <div><label for="start">Start</label><input id="start" type="time"></div>
-  <div><label for="end">End</label><input id="end" type="time"></div>
-</div>
-
-<div><label for="where">Where (optional)</label><input id="where" placeholder="Place or address"></div>
-
-<a id="go" class="off" href="#" target="_blank" rel="noopener">Add to calendar</a>
-<a id="ics" class="off" href="#">or save as a calendar file</a>
+  <div id="edit" hidden>
+    <div><label for="said">What you said</label><textarea id="said"></textarea></div>
+    <div><label for="title">Event</label><input id="title" placeholder="What is it?"></div>
+    <div class="row">
+      <div><label for="date">Date</label><input id="date" type="date"></div>
+      <label class="check"><input id="allday" type="checkbox"> All day</label>
+    </div>
+    <div class="row" id="times">
+      <div><label for="start">Start</label><input id="start" type="time"></div>
+      <div><label for="end">End</label><input id="end" type="time"></div>
+    </div>
+    <div><label for="where">Where (optional)</label><input id="where" placeholder="Place or address"></div>
+    <a id="ics" class="off" href="#">or save as a calendar file</a>
+  </div>
+</section>
 </main>
 
 <script type="module">
@@ -264,7 +288,7 @@ function syncTimes(){ $('times').style.display = $('allday').checked ? 'none' : 
 
 function build(){
   const go = $('go'), date = $('date').value, title = $('title').value.trim();
-  if (!date || !title) { go.classList.add('off'); go.href = '#'; $('ics').classList.add('off'); return; }
+  if (!date || !title) { go.classList.add('off'); go.href = '#'; $('ics').classList.add('off'); summary(); return; }
   $('ics').classList.remove('off');
   const d = date.replace(/-/g,'');
   let dates;
@@ -283,7 +307,22 @@ function build(){
   if (a) p.set('authuser', a);
   go.href = 'https://calendar.google.com/calendar/' + (a ? 'u/' + encodeURIComponent(a) + '/' : '') + 'render?' + p.toString();
   go.classList.remove('off');
+  summary();
 }
+function fmtT(v){ if (!v) return ''; let [h, m] = v.split(':').map(Number); const ap = h >= 12 ? 'pm' : 'am'; h = h % 12 || 12; return h + (m ? ':' + String(m).padStart(2,'0') : '') + ap; }
+function summary(){
+  const t = $('title').value.trim(), d = $('date').value;
+  $('s-said').textContent = $('said').value.trim() ? '“' + $('said').value.trim() + '”' : '';
+  $('s-title').textContent = t || 'What is it?';
+  $('s-title').classList.toggle('need', !t);
+  $('s-date').textContent = d ? new Date(d + 'T12:00:00').toLocaleDateString('en-GB', {weekday:'long', day:'numeric', month:'long', year: d.slice(0,4) == new Date().getFullYear() ? undefined : 'numeric'}) : 'Date needed';
+  $('s-date').classList.toggle('need', !d);
+  $('s-time').textContent = ($('allday').checked || !$('start').value) ? 'All day' : fmtT($('start').value) + ($('end').value ? ' – ' + fmtT($('end').value) : '');
+  const w = $('where').value.trim(); $('s-where').textContent = w; $('s-where-row').hidden = !w;
+}
+function showResult(){ $('v-talk').hidden = true; $('v-result').hidden = false; if (!$('date').value || !$('title').value.trim()) $('edit').hidden = false; }
+function showTalk(){ $('v-result').hidden = true; $('v-talk').hidden = false; $('edit').hidden = true; }
+$('change').addEventListener('click', () => { $('edit').hidden = !$('edit').hidden; });
 
 function icsText(){
   const date = $('date').value, title = $('title').value.trim();
@@ -317,6 +356,10 @@ $('ics').addEventListener('click', e => {
 
 ['title','date','start','end','where','allday'].forEach(id => $(id).addEventListener('input', () => { syncTimes(); build(); }));
 $('said').addEventListener('input', () => apply(parseAll(fix($('said').value))));
+$('again').addEventListener('click', () => {
+  ['said','title','date','start','end','where'].forEach(id => $(id).value = '');
+  $('allday').checked = false; syncTimes(); build(); showTalk(); $('mic').click();
+});
 $('clear').addEventListener('click', () => {
   ['said','title','date','start','end','where'].forEach(id => $(id).value = '');
   $('allday').checked = false; syncTimes(); build();
@@ -327,19 +370,21 @@ const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 const mic = $('mic'), status = $('status');
 const say = (b, t) => { status.innerHTML = ''; const x = document.createElement('b'); x.textContent = b; status.append(x, t || ''); };
 if (!SR) {
-  say('Voice not available', 'Tap the box below and use the keyboard mic instead.');
+  say('Voice not available here', 'Type it below instead.');
+  $('v-result').hidden = false; $('edit').hidden = false;
 } else {
   let rec = null, want = false, committed = '', finals = [], interim = '', silence = null, cap = null;
   const text = () => (committed + ' ' + finals.join(' ') + ' ' + interim).replace(/\s+/g,' ').trim();
-  const show = () => { $('said').value = text(); };
+  const show = () => { $('said').value = text(); $('live').textContent = text(); };
   const bump = () => { clearTimeout(silence); silence = setTimeout(stop, 8000); };
   function finish(){
     clearTimeout(silence); clearTimeout(cap);
     mic.classList.remove('on');
     committed = fix(text()); finals = []; interim = '';
     $('said').value = committed;
-    if (committed) { apply(parseAll(committed)); say('Check the details', 'then tap Add to calendar.'); }
-    else say('Tap to speak', "Didn't catch anything – try again.");
+    $('live').textContent = '';
+    if (committed) { apply(parseAll(committed)); say('Tap and tell me', 'what it is, which day and what time'); showResult(); }
+    else say('Tap and tell me', "I didn't catch anything – try again.");
   }
   function stop(){ want = false; try { rec && rec.stop(); } catch (e) { finish(); } }
   function session(){
@@ -368,7 +413,7 @@ if (!SR) {
   mic.addEventListener('click', () => {
     if (want) { stop(); return; }
     want = true; committed = ''; finals = []; interim = ''; $('said').value = '';
-    mic.classList.add('on'); say('Listening…', 'Tap again when you\'ve finished.');
+    showTalk(); mic.classList.add('on'); say('Listening…', 'Take your time. Tap again when you\'ve finished.');
     bump(); clearTimeout(cap); cap = setTimeout(stop, 120000);
     try { session(); } catch (e) { want = false; finish(); }
   });
