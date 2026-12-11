@@ -79,7 +79,6 @@ textarea{height:62px;resize:none}
     <p id="s-title"></p>
     <p class="s-line"><span>When</span><b id="s-date"></b></p>
     <p class="s-line"><span>Time</span><b id="s-time"></b></p>
-    <p class="s-line" id="s-where-row"><span>Where</span><b id="s-where"></b></p>
   </div>
   <a id="go" class="off" href="#" target="_blank" rel="noopener">Add to calendar</a>
   <div class="two">
@@ -89,7 +88,7 @@ textarea{height:62px;resize:none}
 
   <div id="edit" hidden>
     <div><label for="said">What you said</label><textarea id="said"></textarea></div>
-    <div><label for="title">Event</label><input id="title" placeholder="What is it?"></div>
+    <div><label for="title">Event</label><input id="title"></div>
     <div class="row">
       <div><label for="date">Date</label><input id="date" type="date"></div>
       <label class="check"><input id="allday" type="checkbox"> All day</label>
@@ -98,7 +97,6 @@ textarea{height:62px;resize:none}
       <div><label for="start">Start</label><input id="start" type="time"></div>
       <div><label for="end">End</label><input id="end" type="time"></div>
     </div>
-    <div><label for="where">Where (optional)</label><input id="where" placeholder="Place or address"></div>
     <a id="ics" class="off" href="#">or save as a calendar file</a>
   </div>
 </section>
@@ -302,7 +300,6 @@ function build(){
     dates = d + 'T' + st + '00/' + endDate + 'T' + en + '00';
   }
   const p = new URLSearchParams({action:'TEMPLATE', text:title, dates, ctz:'Europe/London'});
-  if ($('where').value.trim()) p.set('location', $('where').value.trim());
   const a = $('acct').value.trim();
   if (a) p.set('authuser', a);
   go.href = 'https://calendar.google.com/calendar/' + (a ? 'u/' + encodeURIComponent(a) + '/' : '') + 'render?' + p.toString();
@@ -318,7 +315,6 @@ function summary(){
   $('s-date').textContent = d ? new Date(d + 'T12:00:00').toLocaleDateString('en-GB', {weekday:'long', day:'numeric', month:'long', year: d.slice(0,4) == new Date().getFullYear() ? undefined : 'numeric'}) : 'Date needed';
   $('s-date').classList.toggle('need', !d);
   $('s-time').textContent = ($('allday').checked || !$('start').value) ? 'All day' : fmtT($('start').value) + ($('end').value ? ' – ' + fmtT($('end').value) : '');
-  const w = $('where').value.trim(); $('s-where').textContent = w; $('s-where-row').hidden = !w;
 }
 function showResult(){ $('v-talk').hidden = true; $('v-result').hidden = false; if (!$('date').value || !$('title').value.trim()) $('edit').hidden = false; }
 function showTalk(){ $('v-result').hidden = true; $('v-talk').hidden = false; $('edit').hidden = true; }
@@ -340,7 +336,6 @@ function icsText(){
     const z = d => d.toISOString().replace(/[-:]/g,'').replace(/\.\d+/,'');
     L.push('DTSTART:' + z(st), 'DTEND:' + z(en));
   }
-  if ($('where').value.trim()) L.push('LOCATION:' + esc($('where').value.trim()));
   L.push('END:VEVENT','END:VCALENDAR');
   return L.join('\r\n');
 }
@@ -354,14 +349,14 @@ $('ics').addEventListener('click', e => {
   setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 });
 
-['title','date','start','end','where','allday'].forEach(id => $(id).addEventListener('input', () => { syncTimes(); build(); }));
+['title','date','start','end','allday'].forEach(id => $(id).addEventListener('input', () => { syncTimes(); build(); }));
 $('said').addEventListener('input', () => apply(parseAll(fix($('said').value))));
 $('again').addEventListener('click', () => {
-  ['said','title','date','start','end','where'].forEach(id => $(id).value = '');
+  ['said','title','date','start','end'].forEach(id => $(id).value = '');
   $('allday').checked = false; syncTimes(); build(); showTalk(); $('mic').click();
 });
 $('clear').addEventListener('click', () => {
-  ['said','title','date','start','end','where'].forEach(id => $(id).value = '');
+  ['said','title','date','start','end'].forEach(id => $(id).value = '');
   $('allday').checked = false; syncTimes(); build();
 });
 
