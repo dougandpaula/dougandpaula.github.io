@@ -9,87 +9,82 @@
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
-:root{--bg:#f7f3ee;--ink:#231b2b;--plum:#3b2a4a;--accent:#d9576b;--soft:#e9e1ea;--line:#d8cfd9}
+:root{--bg:#f7f3ee;--ink:#231b2b;--plum:#3b2a4a;--accent:#d63a63;--soft:#ece4ed;--line:#d8cfd9}
 @media (prefers-color-scheme:dark){:root{--bg:#17121c;--ink:#f1ecf3;--plum:#4a3560;--soft:#261e2e;--line:#3a3044}}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-main{max-width:520px;margin:0 auto;padding:20px 18px 40px}
-h1{font-size:24px;margin:4px 0 2px}
-.sub{margin:0 0 18px;opacity:.75;font-size:15px}
-.mic{display:flex;flex-direction:column;align-items:center;gap:10px;margin:10px 0 18px}
-#mic{width:132px;height:132px;border-radius:50%;border:0;background:var(--plum);color:#fff;font-size:15px;font-weight:600;display:grid;place-items:center;box-shadow:0 8px 24px rgba(59,42,74,.35);cursor:pointer}
-#mic svg{width:52px;height:52px;display:block;margin:0 auto 4px}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:520px;margin:0 auto;padding:12px 16px 16px;display:flex;flex-direction:column;gap:9px;min-height:100%}
+header{display:flex;align-items:center;justify-content:space-between}
+h1{font-size:20px;margin:0}
+#gear{background:none;border:0;color:var(--ink);opacity:.7;font-size:22px;width:44px;height:40px;cursor:pointer}
+.mic{display:flex;align-items:center;gap:14px}
+#mic{flex:none;width:92px;height:92px;border-radius:50%;border:0;background:var(--plum);color:#fff;display:grid;place-items:center;box-shadow:0 6px 18px rgba(59,42,74,.35);cursor:pointer}
+#mic svg{width:40px;height:40px}
 #mic.on{background:var(--accent);animation:pulse 1.2s infinite}
-@keyframes pulse{50%{box-shadow:0 0 0 18px rgba(217,87,107,.15)}}
+@keyframes pulse{50%{box-shadow:0 0 0 14px rgba(214,58,99,.15)}}
 @media (prefers-reduced-motion:reduce){#mic.on{animation:none}}
-#status{min-height:1.4em;font-size:15px;opacity:.8;text-align:center}
-label{display:block;font-size:14px;font-weight:600;margin:14px 0 5px}
-input,textarea{width:100%;font:inherit;font-size:16px;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--soft);color:var(--ink)}
-textarea{min-height:64px;resize:vertical}
-.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.check{display:flex;align-items:center;gap:10px;margin-top:14px;font-weight:600;font-size:15px}
-.check input{width:24px;height:24px}
-#go{display:block;text-align:center;margin-top:22px;padding:16px;border-radius:14px;background:var(--plum);color:#fff;font-weight:700;font-size:18px;text-decoration:none}
+#status{font-size:14px;opacity:.8}
+#status b{display:block;font-size:16px;opacity:1}
+label{display:block;font-size:13px;font-weight:600;margin:0 0 3px;opacity:.85}
+input,textarea{width:100%;font:inherit;font-size:16px;padding:9px 11px;border:1px solid var(--line);border-radius:10px;background:var(--soft);color:var(--ink);min-height:44px}
+textarea{height:62px;resize:none}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:end}
+.check{display:flex;align-items:center;gap:9px;font-weight:600;font-size:15px;min-height:44px;margin:0;opacity:1}
+.check input{width:24px;height:24px;min-height:0}
+#go{display:block;text-align:center;padding:14px;border-radius:14px;background:var(--plum);color:#fff;font-weight:700;font-size:18px;text-decoration:none;margin-top:4px}
 #go.off,#ics.off{opacity:.4;pointer-events:none}
-.alt{display:block;text-align:center;margin-top:12px;padding:13px;border-radius:14px;border:2px solid var(--plum);color:var(--ink);font-weight:600;text-decoration:none}
-.note{font-size:13px;opacity:.7;margin-top:10px;text-align:center}
-details{margin-top:26px;font-size:15px}
-summary{cursor:pointer;font-weight:600}
-#clear{margin-top:12px;background:none;border:1px solid var(--line);color:var(--ink);padding:10px 14px;border-radius:10px;font:inherit;font-size:15px}
+#ics{display:block;text-align:center;font-size:14px;color:var(--ink);opacity:.75;padding:6px}
+#set{display:none;background:var(--soft);border-radius:12px;padding:12px}
+#set.open{display:block}
+#set p{margin:0 0 8px;font-size:13px;opacity:.8}
+#clear{margin-top:10px;background:none;border:1px solid var(--line);color:var(--ink);padding:9px 14px;border-radius:10px;font:inherit;font-size:15px}
 </style>
 </head>
 <body>
 <main>
-<h1>Add to our calendar</h1>
-<p class="sub">Tap the mic and say what, when and what time.</p>
+<header><h1>It's a Date</h1><button id="gear" aria-label="Settings">⚙</button></header>
 
-<div class="mic">
-  <button id="mic" aria-label="Tap to speak">
-    <span><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11z"/></svg>Tap to speak</span>
-  </button>
-  <div id="status">e.g. "Lunch at Mum's, Saturday 3rd January, 2 till 4"</div>
+<div id="set">
+  <p>Saved on this phone only.</p>
+  <label for="acct">Calendar account (optional)</label>
+  <input id="acct" type="email" placeholder="name@gmail.com">
+  <button id="clear" type="button">Clear the form</button>
 </div>
 
-<label for="said">What you said (you can type or edit here too)</label>
-<textarea id="said" placeholder="Dentist, Tuesday 13th January at 10am"></textarea>
+<div class="mic">
+  <button id="mic" aria-label="Tap to speak"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11z"/></svg></button>
+  <div id="status"><b>Tap to speak</b>Take your time – tap again when you've finished.</div>
+</div>
 
-<label for="title">Event</label>
-<input id="title" placeholder="What is it?">
+<div><label for="said">What you said</label>
+<textarea id="said" placeholder="Lunch at Mum's, Saturday 3rd January, 2 till 4"></textarea></div>
 
-<label for="date">Date</label>
-<input id="date" type="date">
+<div><label for="title">Event</label><input id="title" placeholder="What is it?"></div>
 
-<label class="check"><input id="allday" type="checkbox"> All-day event</label>
+<div class="row">
+  <div><label for="date">Date</label><input id="date" type="date"></div>
+  <label class="check"><input id="allday" type="checkbox"> All day</label>
+</div>
 
 <div class="row" id="times">
   <div><label for="start">Start</label><input id="start" type="time"></div>
   <div><label for="end">End</label><input id="end" type="time"></div>
 </div>
 
-<label for="where">Where (optional)</label>
-<input id="where" placeholder="Place or address">
-
+<div><label for="where">Where (optional)</label><input id="where" placeholder="Place or address"></div>
 
 <a id="go" class="off" href="#" target="_blank" rel="noopener">Add to calendar</a>
-<a id="ics" class="off alt" href="#">Or save as a calendar file (.ics)</a>
-<p class="note">Opens Google Calendar with everything filled in. Check it's on the right calendar, then tap <b>Save</b>.</p>
-
-<details id="set">
-  <summary>Settings</summary>
-  <p style="margin:8px 0 0;font-size:14px;opacity:.8">Saved on this phone only – nothing is stored on the web page.</p>
-  <label for="acct">Calendar account (optional)</label>
-  <input id="acct" type="email">
-  <button id="clear" type="button">Clear the form</button>
-</details>
+<a id="ics" class="off" href="#">or save as a calendar file</a>
 </main>
 
 <script>
 {
 const $ = id => document.getElementById(id);
-const DEF = {acct:''};
 const store = {get(k){try{return localStorage.getItem(k)}catch(e){return null}}, set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
-$('acct').value = store.get('acct') || DEF.acct;
-['acct'].forEach(k => $(k).addEventListener('change', () => { store.set(k, $(k).value.trim()); build(); }));
+$('acct').value = store.get('acct') || '';
+$('acct').addEventListener('change', () => { store.set('acct', $('acct').value.trim()); build(); });
+$('gear').addEventListener('click', () => $('set').classList.toggle('open'));
 
 const MONTHS = ['january','february','march','april','may','june','july','august','september','october','november','december'];
 const MON_RE = '(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)';
@@ -224,7 +219,6 @@ function apply(o){
   if (o.start) { $('start').value = o.start; $('end').value = o.end || ''; }
   syncTimes(); build();
 }
-
 function syncTimes(){ $('times').style.display = $('allday').checked ? 'none' : ''; }
 
 function build(){
@@ -287,28 +281,56 @@ $('clear').addEventListener('click', () => {
   $('allday').checked = false; syncTimes(); build();
 });
 
+/* Speech: keeps listening until she taps again (or 8s of silence / 2 minutes total) */
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 const mic = $('mic'), status = $('status');
+const say = (b, t) => { status.innerHTML = ''; const x = document.createElement('b'); x.textContent = b; status.append(x, t || ''); };
 if (!SR) {
-  status.textContent = 'Voice not available here – tap the box below and use the keyboard mic instead.';
+  say('Voice not available', 'Tap the box below and use the keyboard mic instead.');
 } else {
-  const rec = new SR();
-  rec.lang = 'en-GB'; rec.interimResults = true; rec.continuous = false;
-  let listening = false, finalText = '';
-  rec.onstart = () => { listening = true; finalText = ''; mic.classList.add('on'); status.textContent = 'Listening…'; };
-  rec.onresult = e => {
-    let txt = '';
-    for (const r of e.results) txt += r[0].transcript;
-    $('said').value = txt;
-    if (e.results[e.results.length-1].isFinal) finalText = txt;
-  };
-  rec.onerror = e => { status.textContent = e.error === 'not-allowed' ? 'Please allow the microphone for this page.' : 'Didn\'t catch that – tap to try again.'; };
-  rec.onend = () => {
-    listening = false; mic.classList.remove('on');
-    const txt = $('said').value.trim();
-    if (txt) { apply(parse(txt)); status.textContent = 'Check the details, then tap Add to calendar.'; }
-  };
-  mic.addEventListener('click', () => { if (listening) rec.stop(); else { try { rec.start(); } catch (e) {} } });
+  let rec = null, want = false, committed = '', finals = [], interim = '', silence = null, cap = null;
+  const text = () => (committed + ' ' + finals.join(' ') + ' ' + interim).replace(/\s+/g,' ').trim();
+  const show = () => { $('said').value = text(); };
+  const bump = () => { clearTimeout(silence); silence = setTimeout(stop, 8000); };
+  function finish(){
+    clearTimeout(silence); clearTimeout(cap);
+    mic.classList.remove('on');
+    committed = text(); finals = []; interim = '';
+    $('said').value = committed;
+    if (committed) { apply(parse(committed)); say('Check the details', 'then tap Add to calendar.'); }
+    else say('Tap to speak', "Didn't catch anything – try again.");
+  }
+  function stop(){ want = false; try { rec && rec.stop(); } catch (e) { finish(); } }
+  function session(){
+    rec = new SR();
+    rec.lang = 'en-GB'; rec.interimResults = true; rec.continuous = true;
+    rec.onresult = e => {
+      interim = '';
+      for (let i = e.resultIndex; i < e.results.length; i++) {
+        const t = e.results[i][0].transcript.trim();
+        if (!t) continue;
+        if (e.results[i].isFinal) {
+          const last = finals[finals.length - 1];
+          if (last && t.toLowerCase().startsWith(last.toLowerCase())) finals[finals.length - 1] = t;
+          else if (!(last && last.toLowerCase().endsWith(t.toLowerCase()))) finals.push(t);
+        } else interim = t;
+      }
+      show(); bump();
+    };
+    rec.onerror = e => { if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { want = false; say('Microphone blocked', 'Allow the microphone for this page.'); } };
+    rec.onend = () => {
+      if (want) { committed = text(); finals = []; interim = ''; setTimeout(() => { if (want) { try { session(); } catch (e) { finish(); } } }, 150); }
+      else finish();
+    };
+    rec.start();
+  }
+  mic.addEventListener('click', () => {
+    if (want) { stop(); return; }
+    want = true; committed = ''; finals = []; interim = ''; $('said').value = '';
+    mic.classList.add('on'); say('Listening…', 'Tap again when you\'ve finished.');
+    bump(); clearTimeout(cap); cap = setTimeout(stop, 120000);
+    try { session(); } catch (e) { want = false; finish(); }
+  });
 }
 syncTimes(); build();
 if ('serviceWorker' in navigator) { try { navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) {} }
