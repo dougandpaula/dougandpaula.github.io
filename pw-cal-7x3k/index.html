@@ -80,6 +80,9 @@ textarea{height:62px;resize:none}
 <a id="ics" class="off" href="#">or save as a calendar file</a>
 </main>
 
+<script type="module">
+try { const c = await import('https://cdn.jsdelivr.net/npm/chrono-node@2/+esm'); window.chrono = c; } catch (e) {}
+</script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -90,7 +93,7 @@ $('gear').addEventListener('click', () => $('set').classList.toggle('open'));
 $('fixes').value = store.get('fixes') ?? 'Allen = Alan';
 const fixList = () => $('fixes').value.split('\n').map(l => l.split('=').map(x => x.trim())).filter(x => x.length === 2 && x[0] && x[1]);
 const fix = t => { for (const [a, b] of fixList()) t = t.replace(new RegExp('\\b' + a.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b', 'gi'), b); return t; };
-$('fixes').addEventListener('change', () => { store.set('fixes', $('fixes').value); const t = $('said').value; if (t) { $('said').value = fix(t); apply(parse($('said').value)); } });
+$('fixes').addEventListener('change', () => { store.set('fixes', $('fixes').value); const t = $('said').value; if (t) { $('said').value = fix(t); apply(parseAll($('said').value)); } });
 
 const MONTHS = ['january','february','march','april','may','june','july','august','september','october','november','december'];
 const MON_RE = '(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)';
@@ -224,6 +227,32 @@ function parse(text){
   return out;
 }
 
+function parseAll(t){
+  const o = parse(t);
+  const C = window.chrono;
+  if (!C || (o.date && o.start)) return o;
+  try {
+    const P = (C.en && C.en.GB) ? C.en.GB : (C.default || C);
+    const r = P.parse(t, new Date(), {forwardDate: true})[0];
+    if (!r) return o;
+    let used = false;
+    if (!o.date) { o.date = ymd(r.start.date()); used = true; }
+    if (!o.start && r.start.isCertain('hour')) {
+      const d = r.start.date(); o.start = hm(d.getHours(), d.getMinutes());
+      if (r.end && r.end.isCertain('hour')) { const e = r.end.date(); o.end = hm(e.getHours(), e.getMinutes()); }
+      else { const e = new Date(d.getTime() + 3600000); o.end = hm(e.getHours(), e.getMinutes()); }
+      o.allday = false; used = true;
+    }
+    if (used && o.title) {
+      const words = r.text.toLowerCase().split(/\s+/);
+      const kept = o.title.split(' ').filter(w => !words.includes(w.toLowerCase()));
+      const tt = kept.join(' ').replace(/^((on|at|the|a|in|for|from|and)\s+)+/i,'').replace(/\s+(on|at|the|in|for|from|and)$/i,'').trim();
+      if (tt) o.title = tt.charAt(0).toUpperCase() + tt.slice(1);
+    }
+  } catch (e) {}
+  return o;
+}
+
 function apply(o){
   if (o.title) $('title').value = o.title;
   if (o.date) $('date').value = o.date;
@@ -287,7 +316,7 @@ $('ics').addEventListener('click', e => {
 });
 
 ['title','date','start','end','where','allday'].forEach(id => $(id).addEventListener('input', () => { syncTimes(); build(); }));
-$('said').addEventListener('input', () => apply(parse(fix($('said').value))));
+$('said').addEventListener('input', () => apply(parseAll(fix($('said').value))));
 $('clear').addEventListener('click', () => {
   ['said','title','date','start','end','where'].forEach(id => $(id).value = '');
   $('allday').checked = false; syncTimes(); build();
@@ -309,7 +338,7 @@ if (!SR) {
     mic.classList.remove('on');
     committed = fix(text()); finals = []; interim = '';
     $('said').value = committed;
-    if (committed) { apply(parse(committed)); say('Check the details', 'then tap Add to calendar.'); }
+    if (committed) { apply(parseAll(committed)); say('Check the details', 'then tap Add to calendar.'); }
     else say('Tap to speak', "Didn't catch anything – try again.");
   }
   function stop(){ want = false; try { rec && rec.stop(); } catch (e) { finish(); } }
