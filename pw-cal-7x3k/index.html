@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#3b2a4a">
+<title>Add to calendar</title>
+<style>
+:root{--bg:#f7f3ee;--ink:#231b2b;--plum:#3b2a4a;--accent:#d9576b;--soft:#e9e1ea;--line:#d8cfd9}
+@media (prefers-color-scheme:dark){:root{--bg:#17121c;--ink:#f1ecf3;--plum:#4a3560;--soft:#261e2e;--line:#3a3044}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:520px;margin:0 auto;padding:20px 18px 40px}
+h1{font-size:24px;margin:4px 0 2px}
+.sub{margin:0 0 18px;opacity:.75;font-size:15px}
+.mic{display:flex;flex-direction:column;align-items:center;gap:10px;margin:10px 0 18px}
+#mic{width:132px;height:132px;border-radius:50%;border:0;background:var(--plum);color:#fff;font-size:15px;font-weight:600;display:grid;place-items:center;box-shadow:0 8px 24px rgba(59,42,74,.35);cursor:pointer}
+#mic svg{width:52px;height:52px;display:block;margin:0 auto 4px}
+#mic.on{background:var(--accent);animation:pulse 1.2s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 18px rgba(217,87,107,.15)}}
+@media (prefers-reduced-motion:reduce){#mic.on{animation:none}}
+#status{min-height:1.4em;font-size:15px;opacity:.8;text-align:center}
+label{display:block;font-size:14px;font-weight:600;margin:14px 0 5px}
+input,textarea{width:100%;font:inherit;font-size:16px;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--soft);color:var(--ink)}
+textarea{min-height:64px;resize:vertical}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.check{display:flex;align-items:center;gap:10px;margin-top:14px;font-weight:600;font-size:15px}
+.check input{width:24px;height:24px}
+#go{display:block;text-align:center;margin-top:22px;padding:16px;border-radius:14px;background:var(--plum);color:#fff;font-weight:700;font-size:18px;text-decoration:none}
+#go.off{opacity:.4;pointer-events:none}
+.note{font-size:13px;opacity:.7;margin-top:10px;text-align:center}
+details{margin-top:26px;font-size:15px}
+summary{cursor:pointer;font-weight:600}
+#clear{margin-top:12px;background:none;border:1px solid var(--line);color:var(--ink);padding:10px 14px;border-radius:10px;font:inherit;font-size:15px}
+</style>
+</head>
+<body>
+<main>
+<h1>Add to our calendar</h1>
+<p class="sub">Tap the mic and say what, when and what time.</p>
+
+<div class="mic">
+  <button id="mic" aria-label="Tap to speak">
+    <span><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11z"/></svg>Tap to speak</span>
+  </button>
+  <div id="status">e.g. "Lunch at Mum's, Saturday 3rd January, 2 till 4"</div>
+</div>
+
+<label for="said">What you said (you can type or edit here too)</label>
+<textarea id="said" placeholder="Dentist, Tuesday 13th January at 10am"></textarea>
+
+<label for="title">Event</label>
+<input id="title" placeholder="What is it?">
+
+<label for="date">Date</label>
+<input id="date" type="date">
+
+<label class="check"><input id="allday" type="checkbox"> All-day event</label>
+
+<div class="row" id="times">
+  <div><label for="start">Start</label><input id="start" type="time"></div>
+  <div><label for="end">End</label><input id="end" type="time"></div>
+</div>
+
+<label for="where">Where (optional)</label>
+<input id="where" placeholder="Place or address">
+
+<label class="check"><input id="invite" type="checkbox" checked> Invite (email in Settings)</label>
+
+<a id="go" class="off" href="#" target="_blank" rel="noopener">Add to calendar</a>
+<p class="note">Opens Google Calendar with everything filled in. Check it's on the right calendar, then tap <b>Save</b>.</p>
+
+<details id="set">
+  <summary>Settings</summary>
+  <p style="margin:8px 0 0;font-size:14px;opacity:.8">Saved on this phone only – nothing is stored on the web page.</p>
+  <label for="acct">Calendar account</label>
+  <input id="acct" type="email">
+  <label for="doug">Email to invite</label>
+  <input id="doug" type="email">
+  <button id="clear" type="button">Clear the form</button>
+</details>
+</main>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const DEF = {acct:'', doug:''};
+const store = {get(k){try{return localStorage.getItem(k)}catch(e){return null}}, set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+$('acct').value = store.get('acct') || DEF.acct;
+$('doug').value = store.get('doug') || DEF.doug;
+['acct','doug'].forEach(k => $(k).addEventListener('change', () => { store.set(k, $(k).value.trim()); build(); }));
+
+const MONTHS = ['january','february','march','april','may','june','july','august','september','october','november','december'];
+const MON_RE = '(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)';
+const DAYS = ['sunday','monday','tuesday','wednesday','thursday','friday','saturday'];
+const pad = n => String(n).padStart(2,'0');
+const ymd = d => d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const monIdx = s => MONTHS.findIndex(m => m.startsWith(s.slice(0,3)));
+const today = () => { const t = new Date(); t.setHours(0,0,0,0); return t; };
+
+function futureDate(day, month, year){
+  const t = today();
+  let d = new Date(year ?? t.getFullYear(), month, day);
+  if (year == null && d < t) d = new Date(t.getFullYear()+1, month, day);
+  return d;
+}
+
+function hour24(h, ap){
+  h = +h;
+  if (ap){ const p = ap[0] === 'p'; if (p && h < 12) h += 12; if (!p && h === 12) h = 0; }
+  return h;
+}
+function guessHour(h){ h = +h; return (h >= 1 && h <= 7) ? h + 12 : h; }
+const clean = ap => ap ? ap.replace(/\./g,'') : '';
+const hm = (h, m) => pad(((h % 24) + 24) % 24) + ':' + pad(m || 0);
+
+function parse(text){
+  let s = ' ' + text.toLowerCase().replace(/[,!?]/g,' ').replace(/\s+/g,' ') + ' ';
+  const out = {};
+  const cut = re => { const m = s.match(re); if (m) s = s.replace(m[0], ' '); return m; };
+
+  if (cut(/\b(invite|and invite|with) doug\b/)) out.invite = true;
+  if (cut(/\ball[ -]day( event)?\b/)) out.allday = true;
+
+  let m, d = null, t = today();
+  if ((m = cut(/\bday after tomorrow\b/))) { d = new Date(t); d.setDate(d.getDate()+2); }
+  else if ((m = cut(/\b(tomorrow)\b/))) { d = new Date(t); d.setDate(d.getDate()+1); }
+  else if ((m = cut(/\b(today|tonight)\b/))) { d = new Date(t); }
+  if (!d && (m = cut(new RegExp('\\b(?:on\\s+)?(?:(?:' + DAYS.join('|') + ')\\s+)?(?:the\\s+)?(\\d{1,2})(?:st|nd|rd|th)?\\s+(?:of\\s+)?' + MON_RE + '\\b(?:\\s+(\\d{4}))?'))))
+    d = futureDate(+m[1], monIdx(m[2]), m[3] ? +m[3] : null);
+  if (!d && (m = cut(new RegExp('\\b(?:on\\s+)?(?:(?:' + DAYS.join('|') + ')\\s+)?' + MON_RE + '\\s+(?:the\\s+)?(\\d{1,2})(?:st|nd|rd|th)?\\b(?:\\s+(\\d{4}))?'))))
+    d = futureDate(+m[2], monIdx(m[1]), m[3] ? +m[3] : null);
+  if (!d && (m = cut(/\b(?:on\s+)?(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?\b/))) {
+    let y = m[3] ? +m[3] : null; if (y && y < 100) y += 2000;
+    d = futureDate(+m[1], +m[2]-1, y);
+  }
+  if (!d && (m = cut(new RegExp('\\b(?:on\\s+)?(next\\s+|this\\s+)?(' + DAYS.join('|') + ')\\b')))) {
+    const want = DAYS.indexOf(m[2]); d = new Date(t);
+    let diff = (want - d.getDay() + 7) % 7;
+    if (diff === 0) diff = 7;
+    d.setDate(d.getDate() + diff);
+  }
+  if (!d && (m = cut(/\b(?:on\s+)?the\s+(\d{1,2})(?:st|nd|rd|th)\b/))) {
+    d = new Date(t.getFullYear(), t.getMonth(), +m[1]);
+    if (d < t) d = new Date(t.getFullYear(), t.getMonth()+1, +m[1]);
+  }
+  if (d) out.date = ymd(d);
+
+  const T = '(\\d{1,2})(?:[:.](\\d{2}))?\\s*(am|pm|a\\.m\\.|p\\.m\\.)?';
+  if ((m = cut(new RegExp('\\b(?:from\\s+|between\\s+)?' + T + '\\s*(?:to|till|until|til|and|-|–)\\s*' + T + '\\b')))) {
+    const eAp = clean(m[6]), sAp = clean(m[3]);
+    let eh = eAp ? hour24(m[4], eAp) : guessHour(m[4]);
+    let sh = sAp ? hour24(m[1], sAp) : (eAp ? hour24(m[1], eAp) : guessHour(m[1]));
+    if (!sAp && sh > eh) sh -= 12;
+    if (sh < 0) sh += 12;
+    out.start = hm(sh, m[2]); out.end = hm(eh, m[5]);
+  } else if ((m = cut(/\b(?:at\s+)?(noon|midday)\b/))) {
+    out.start = '12:00';
+  } else if ((m = cut(new RegExp('\\bat\\s+' + T + '(?:\\s*o\\s*clock)?\\b'))) || (m = cut(new RegExp('\\b(\\d{1,2})(?:[:.](\\d{2}))?\\s*(am|pm|a\\.m\\.|p\\.m\\.)')))) {
+    const ap = clean(m[3]);
+    out.start = hm(ap ? hour24(m[1], ap) : guessHour(m[1]), m[2]);
+  }
+  if (out.start && !out.end) {
+    let mins = 60;
+    if ((m = cut(/\bfor\s+(an?|one|two|three|four|\d+(?:\.5)?)\s*(hours?|hrs?|minutes?|mins?)\b/))) {
+      const n = {a:1,an:1,one:1,two:2,three:3,four:4}[m[1]] ?? parseFloat(m[1]);
+      mins = /^h/.test(m[2]) ? n*60 : n;
+    }
+    const [h, mi] = out.start.split(':').map(Number);
+    const e = h*60 + mi + mins;
+    out.end = hm(Math.min(Math.floor(e/60), 23), Math.floor(e/60) > 23 ? 59 : e % 60);
+  }
+
+  s = s.replace(/\b(please|can you|could you|for me|okay|ok)\b/g,' ')
+       .replace(/\b(add|put|create|make|book|new)\b/g,' ')
+       .replace(/\b(a|an|the)?\s*(calendar|diary)\s*(entry|event|appointment)?\b/g,' ')
+       .replace(/\b(entry|event)\b/g,' ')
+       .replace(/\b(to|in|on|into)\s+(my|the|our)\s*(?=\s)/g,' ')
+       .replace(/\s+/g,' ').trim()
+       .replace(/^(for|called|on|at|from|a|an|the|to|and)\s+/,'')
+       .replace(/\s+(on|at|from|to|and|for)$/,'');
+  out.title = s ? s.charAt(0).toUpperCase() + s.slice(1) : '';
+  return out;
+}
+
+function apply(o){
+  if (o.title) $('title').value = o.title;
+  if (o.date) $('date').value = o.date;
+  $('allday').checked = !!o.allday || (!o.start && !!o.date);
+  if (o.start) { $('start').value = o.start; $('end').value = o.end || ''; }
+  if (o.invite) $('invite').checked = true;
+  syncTimes(); build();
+}
+
+function syncTimes(){ $('times').style.display = $('allday').checked ? 'none' : ''; }
+
+function build(){
+  const go = $('go'), date = $('date').value, title = $('title').value.trim();
+  if (!date || !title) { go.classList.add('off'); go.href = '#'; return; }
+  const d = date.replace(/-/g,'');
+  let dates;
+  if ($('allday').checked || !$('start').value) {
+    const n = new Date(date + 'T12:00:00'); n.setDate(n.getDate()+1);
+    dates = d + '/' + ymd(n).replace(/-/g,'');
+  } else {
+    const st = $('start').value.replace(':',''), en = ($('end').value || $('start').value).replace(':','');
+    let endDate = d;
+    if (en < st) { const n = new Date(date + 'T12:00:00'); n.setDate(n.getDate()+1); endDate = ymd(n).replace(/-/g,''); }
+    dates = d + 'T' + st + '00/' + endDate + 'T' + en + '00';
+  }
+  const p = new URLSearchParams({action:'TEMPLATE', text:title, dates, ctz:'Europe/London'});
+  if ($('where').value.trim()) p.set('location', $('where').value.trim());
+  if ($('invite').checked && $('doug').value.trim()) p.set('add', $('doug').value.trim());
+  const a = $('acct').value.trim();
+  if (a) p.set('authuser', a);
+  go.href = 'https://calendar.google.com/calendar/' + (a ? 'u/' + encodeURIComponent(a) + '/' : '') + 'render?' + p.toString();
+  go.classList.remove('off');
+}
+
+['title','date','start','end','where','invite','allday'].forEach(id => $(id).addEventListener('input', () => { syncTimes(); build(); }));
+$('said').addEventListener('input', () => apply(parse($('said').value)));
+$('clear').addEventListener('click', () => {
+  ['said','title','date','start','end','where'].forEach(id => $(id).value = '');
+  $('allday').checked = false; $('invite').checked = true; syncTimes(); build();
+});
+
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+const mic = $('mic'), status = $('status');
+if (!SR) {
+  status.textContent = 'Voice not available here – tap the box below and use the keyboard mic instead.';
+} else {
+  const rec = new SR();
+  rec.lang = 'en-GB'; rec.interimResults = true; rec.continuous = false;
+  let listening = false, finalText = '';
+  rec.onstart = () => { listening = true; finalText = ''; mic.classList.add('on'); status.textContent = 'Listening…'; };
+  rec.onresult = e => {
+    let txt = '';
+    for (const r of e.results) txt += r[0].transcript;
+    $('said').value = txt;
+    if (e.results[e.results.length-1].isFinal) finalText = txt;
+  };
+  rec.onerror = e => { status.textContent = e.error === 'not-allowed' ? 'Please allow the microphone for this page.' : 'Didn\'t catch that – tap to try again.'; };
+  rec.onend = () => {
+    listening = false; mic.classList.remove('on');
+    const txt = $('said').value.trim();
+    if (txt) { apply(parse(txt)); status.textContent = 'Check the details, then tap Add to calendar.'; }
+  };
+  mic.addEventListener('click', () => { if (listening) rec.stop(); else { try { rec.start(); } catch (e) {} } });
+}
+if (!$('acct').value) { $('set').open = true; }
+syncTimes(); build();
+}
+</script>
+</body>
+</html>
