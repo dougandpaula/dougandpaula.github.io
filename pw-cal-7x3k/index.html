@@ -95,6 +95,7 @@ textarea{height:62px;resize:none}
       <div><label for="date">Date</label><input id="date" type="date"></div>
       <label class="check"><input id="allday" type="checkbox"> All day</label>
     </div>
+    <div id="untilrow"><label for="enddate">Until (for events over several days)</label><input id="enddate" type="date"></div>
     <div class="row" id="times">
       <div><label for="start">Start</label><input id="start" type="time"></div>
       <div><label for="end">End</label><input id="end" type="time"></div>
@@ -299,11 +300,12 @@ function parseAll(t){
 function apply(o){
   if (o.title) $('title').value = o.title;
   if (o.date) $('date').value = o.date;
+  $('enddate').value = o.endDate && o.endDate > (o.date || '') ? o.endDate : '';
   $('allday').checked = !!o.allday || (!o.start && !!o.date);
   if (o.start) { $('start').value = o.start; $('end').value = o.end || ''; } else if (o.allday) { $('start').value = ''; $('end').value = ''; }
   syncTimes(); build();
 }
-function syncTimes(){ $('times').style.display = $('allday').checked ? 'none' : ''; }
+function syncTimes(){ $('times').style.display = $('allday').checked ? 'none' : ''; $('untilrow').style.display = $('allday').checked ? '' : 'none'; }
 
 function build(){
   const go = $('go'), date = $('date').value, title = $('title').value.trim();
@@ -312,7 +314,8 @@ function build(){
   const d = date.replace(/-/g,'');
   let dates;
   if ($('allday').checked || !$('start').value) {
-    const n = new Date(date + 'T12:00:00'); n.setDate(n.getDate()+1);
+    const last = ($('enddate').value && $('enddate').value > date) ? $('enddate').value : date;
+    const n = new Date(last + 'T12:00:00'); n.setDate(n.getDate()+1);
     dates = d + '/' + ymd(n).replace(/-/g,'');
   } else {
     const st = $('start').value.replace(':',''), en = ($('end').value || $('start').value).replace(':','');
@@ -333,7 +336,9 @@ function summary(){
   $('s-said').textContent = $('said').value.trim() ? '“' + $('said').value.trim() + '”' : '';
   $('s-title').textContent = t || 'What is it?';
   $('s-title').classList.toggle('need', !t);
-  $('s-date').textContent = d ? new Date(d + 'T12:00:00').toLocaleDateString('en-GB', {weekday:'long', day:'numeric', month:'long', year: d.slice(0,4) == new Date().getFullYear() ? undefined : 'numeric'}) : 'Date needed';
+  const fd = x => new Date(x + 'T12:00:00').toLocaleDateString('en-GB', {weekday:'long', day:'numeric', month:'long', year: x.slice(0,4) == new Date().getFullYear() ? undefined : 'numeric'});
+  const ed = $('enddate').value;
+  $('s-date').textContent = d ? (($('allday').checked && ed && ed > d) ? fd(d) + ' – ' + fd(ed) : fd(d)) : 'Date needed';
   $('s-date').classList.toggle('need', !d);
   $('s-time').textContent = ($('allday').checked || !$('start').value) ? 'All day' : fmtT($('start').value) + ($('end').value ? ' – ' + fmtT($('end').value) : '');
 }
@@ -345,9 +350,9 @@ $('go').addEventListener('click', async e => {
   const go = $('go'), href = go.href;
   go.textContent = 'Adding…'; go.classList.add('off');
   try {
-    await callScript({action:'add', event:{title: $('title').value.trim(), date: $('date').value, allDay: $('allday').checked || !$('start').value, start: $('start').value, end: $('end').value}});
+    await callScript({action:'add', event:{title: $('title').value.trim(), date: $('date').value, endDate: $('enddate').value, allDay: $('allday').checked || !$('start').value, start: $('start').value, end: $('end').value}});
     go.textContent = 'Added ✓';
-    setTimeout(() => { go.textContent = 'Add to calendar'; ['said','title','date','start','end'].forEach(id => $(id).value = ''); $('allday').checked = false; syncTimes(); build(); showTalk(); say('Added to your calendar ✓', 'Tap to add another.'); }, 1500);
+    setTimeout(() => { go.textContent = 'Add to calendar'; ['said','title','date','enddate','start','end'].forEach(id => $(id).value = ''); $('allday').checked = false; syncTimes(); build(); showTalk(); say('Added to your calendar ✓', 'Tap to add another.'); }, 1500);
   } catch (err) {
     go.textContent = 'Add to calendar'; go.classList.remove('off');
     window.open(href, '_blank');
@@ -362,7 +367,8 @@ function icsText(){
   const L = ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//PW//Calendar//EN','METHOD:PUBLISH','BEGIN:VEVENT',
     'UID:' + Date.now() + '-' + Math.random().toString(36).slice(2) + '@pw-cal','DTSTAMP:' + stamp,'SUMMARY:' + esc(title)];
   if ($('allday').checked || !$('start').value) {
-    const n = new Date(date + 'T12:00:00'); n.setDate(n.getDate()+1);
+    const last = ($('enddate').value && $('enddate').value > date) ? $('enddate').value : date;
+    const n = new Date(last + 'T12:00:00'); n.setDate(n.getDate()+1);
     L.push('DTSTART;VALUE=DATE:' + date.replace(/-/g,''), 'DTEND;VALUE=DATE:' + ymd(n).replace(/-/g,''));
   } else {
     const st = new Date(date + 'T' + $('start').value + ':00');
@@ -384,14 +390,14 @@ $('ics').addEventListener('click', e => {
   setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 });
 
-['title','date','start','end','allday'].forEach(id => $(id).addEventListener('input', () => { syncTimes(); build(); }));
+['title','date','enddate','start','end','allday'].forEach(id => $(id).addEventListener('input', () => { syncTimes(); build(); }));
 $('said').addEventListener('input', () => apply(parseAll(fix($('said').value))));
 $('again').addEventListener('click', () => {
-  ['said','title','date','start','end'].forEach(id => $(id).value = '');
+  ['said','title','date','enddate','start','end'].forEach(id => $(id).value = '');
   $('allday').checked = false; syncTimes(); build(); showTalk(); $('mic').click();
 });
 $('clear').addEventListener('click', () => {
-  ['said','title','date','start','end'].forEach(id => $(id).value = '');
+  ['said','title','date','enddate','start','end'].forEach(id => $(id).value = '');
   $('allday').checked = false; syncTimes(); build();
 });
 
@@ -417,7 +423,7 @@ if (!SR) {
       say('Working it out…', '');
       const names = fixList().map(([a, b]) => a + ' = ' + b).join('; ');
       callScript({action:'parse', text: committed, names})
-        .then(j => { const e = j.event; apply({title: e.title, date: e.date, allday: e.allDay, start: e.start, end: e.end}); })
+        .then(j => { const e = j.event; if (!e.title && !e.date) throw new Error('empty'); apply({title: e.title, date: e.date, endDate: e.endDate, allday: e.allDay, start: e.start, end: e.end}); })
         .catch(() => apply(parseAll(committed)))
         .finally(() => { say('Tap and tell me', 'what it is, which day and what time'); showResult(); });
     }
