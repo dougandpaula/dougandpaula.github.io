@@ -232,7 +232,13 @@ function parse(text){
        .replace(/\b(we'?re|we are|i'?m|i am|we'?ll be|we will be)\s+(going to|gonna|off to)\s+/g,' ')
        .replace(/\b(we'?re|we are|i'?m|i am)\s+/g,' ').replace(/\b(going to|go and|gonna)\s+(see|visit|meet)\b/g,' ')
        .replace(/\b(in|on|into)\s+(the|my|our)\s+(phone|mobile)\b/g,' ')
-       .replace(/^.*?\b(saying|called|that says|which says|named|titled)\s+/,' ');
+       .replace(/^.*?\b(saying|called|that says|which says|named|titled)\s+/,' ')
+       .replace(/^.*?\b(calendar|diary)\s+(entry|event|appointment|reminder|note)\b(\s+(for|about|of))?/,' ')
+       .replace(/\b(i|we)\s*('d| would| want| need| wanna| have)?\s*(like\s+)?(to\s+)?(do|make|add|put|create|set up|book|enter|pop|stick|write|go)?\b(?=\s)/g,' ')
+       .replace(/\b(can|could|will|would)\s+(you|i|we)\b/g,' ')
+       .replace(/\blet'?s\b/g,' ')
+       .replace(/\b(we'?ve|we have|i'?ve|i have)(\s+got)?\b/g,' ')
+       .replace(/\b(there'?s|there is)\b/g,' ');
   if (out.date) s = s.replace(new RegExp('\\b((on|this|next|the)\\s+)*(' + DAYS.join('|') + ')\\b','g'),' ');
   s = s.replace(/\b(please|can you|could you|for me|okay|ok)\b/g,' ')
        .replace(/\b(add|put|create|make|book|new)\b/g,' ')
@@ -240,7 +246,7 @@ function parse(text){
        .replace(/\b(entry|event)\b/g,' ')
        .replace(/\b(to|in|on|into)\s+(my|the|our)\s*(?=\s)/g,' ')
        .replace(/\s+/g,' ').trim()
-       .replace(/^((\d{1,2}|see|seeing|visit|visiting|meet|meeting up with|for|called|on|at|from|a|an|the|to|and|in|into|with)\s+)+/,'')
+       .replace(/^((\d{1,2}|that|having|got|see|seeing|visit|visiting|meet|meeting|meeting up with|up with|for|called|on|at|from|a|an|the|to|and|in|into|with)\s+)+/,'')
        .replace(/\s+(on|at|from|to|and|for)$/,'');
   const orig = {};
   for (const w of text.replace(/[,!?]/g,' ').split(/\s+/)) { const k = w.toLowerCase(); if (!(k in orig)) orig[k] = w; }
