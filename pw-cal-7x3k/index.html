@@ -27,7 +27,8 @@ textarea{min-height:64px;resize:vertical}
 .check{display:flex;align-items:center;gap:10px;margin-top:14px;font-weight:600;font-size:15px}
 .check input{width:24px;height:24px}
 #go{display:block;text-align:center;margin-top:22px;padding:16px;border-radius:14px;background:var(--plum);color:#fff;font-weight:700;font-size:18px;text-decoration:none}
-#go.off{opacity:.4;pointer-events:none}
+#go.off,#ics.off{opacity:.4;pointer-events:none}
+.alt{display:block;text-align:center;margin-top:12px;padding:13px;border-radius:14px;border:2px solid var(--plum);color:var(--ink);font-weight:600;text-decoration:none}
 .note{font-size:13px;opacity:.7;margin-top:10px;text-align:center}
 details{margin-top:26px;font-size:15px}
 summary{cursor:pointer;font-weight:600}
@@ -68,6 +69,7 @@ summary{cursor:pointer;font-weight:600}
 <label class="check"><input id="invite" type="checkbox" checked> Invite (email in Settings)</label>
 
 <a id="go" class="off" href="#" target="_blank" rel="noopener">Add to calendar</a>
+<a id="ics" class="off alt" href="#">Or save as a calendar file (.ics)</a>
 <p class="note">Opens Google Calendar with everything filled in. Check it's on the right calendar, then tap <b>Save</b>.</p>
 
 <details id="set">
@@ -114,8 +116,24 @@ function guessHour(h){ h = +h; return (h >= 1 && h <= 7) ? h + 12 : h; }
 const clean = ap => ap ? ap.replace(/\./g,'') : '';
 const hm = (h, m) => pad(((h % 24) + 24) % 24) + ':' + pad(m || 0);
 
+const NUM = {one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,eleven:11,twelve:12};
+const W = '(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)';
+const MIN = {'o five':'05',ten:'10',fifteen:'15',twenty:'20','twenty five':'25',thirty:'30','thirty five':'35',forty:'40','forty five':'45',fifty:'50','fifty five':'55'};
+function normalise(t){
+  let s = ' ' + t.toLowerCase().replace(/[’‘]/g,"'").replace(/[,!?]/g,' ').replace(/-/g,' - ').replace(/\s+/g,' ') + ' ';
+  s = s.replace(/\b([ap])\.\s?m\.?(?=\s)/g,'$1m');
+  s = s.replace(new RegExp('\\b(at|from|till|til|until|to|between|and|past|by|around|about)\\s+' + W + '\\b','g'), (m,a,w) => a + ' ' + NUM[w]);
+  s = s.replace(new RegExp('\\b' + W + '(?=\\s*(am|pm|o\'?\\s?clock|till|til|until|to|-|o five|ten|fifteen|twenty|thirty|forty|fifty)\\b)','g'), (m,w) => NUM[w]);
+  s = s.replace(/\b(\d{1,2})\s+(o five|twenty five|thirty five|forty five|fifty five|fifteen|thirty|twenty|forty|fifty|ten)\b/g, (m,h,w) => h + ':' + MIN[w]);
+  s = s.replace(/\bhalf past (\d{1,2})\b/g,'$1:30').replace(/\bquarter past (\d{1,2})\b/g,'$1:15')
+       .replace(/\bquarter to (\d{1,2})\b/g,(m,h) => ((+h + 10) % 12 + 1) + ':45');
+  s = s.replace(/\b(\d{1,2})\s*o'?\s?clock\b/g,'at $1:00').replace(/\bat at\b/g,'at');
+  s = s.replace(/\b(\d{1,2}(?::\d{2})?)\s+(am|pm)\b/g,'$1$2');
+  return s.replace(/\s+/g,' ');
+}
+
 function parse(text){
-  let s = ' ' + text.toLowerCase().replace(/[,!?]/g,' ').replace(/\s+/g,' ') + ' ';
+  let s = normalise(text);
   const out = {};
   const cut = re => { const m = s.match(re); if (m) s = s.replace(m[0], ' '); return m; };
 
@@ -196,7 +214,8 @@ function syncTimes(){ $('times').style.display = $('allday').checked ? 'none' : 
 
 function build(){
   const go = $('go'), date = $('date').value, title = $('title').value.trim();
-  if (!date || !title) { go.classList.add('off'); go.href = '#'; return; }
+  if (!date || !title) { go.classList.add('off'); go.href = '#'; $('ics').classList.add('off'); return; }
+  $('ics').classList.remove('off');
   const d = date.replace(/-/g,'');
   let dates;
   if ($('allday').checked || !$('start').value) {
@@ -216,6 +235,37 @@ function build(){
   go.href = 'https://calendar.google.com/calendar/' + (a ? 'u/' + encodeURIComponent(a) + '/' : '') + 'render?' + p.toString();
   go.classList.remove('off');
 }
+
+function icsText(){
+  const date = $('date').value, title = $('title').value.trim();
+  const esc = v => v.replace(/[\\;,]/g, m => '\\' + m).replace(/\n/g,'\\n');
+  const stamp = new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d+/,'');
+  const L = ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//PW//Calendar//EN','METHOD:PUBLISH','BEGIN:VEVENT',
+    'UID:' + Date.now() + '-' + Math.random().toString(36).slice(2) + '@pw-cal','DTSTAMP:' + stamp,'SUMMARY:' + esc(title)];
+  if ($('allday').checked || !$('start').value) {
+    const n = new Date(date + 'T12:00:00'); n.setDate(n.getDate()+1);
+    L.push('DTSTART;VALUE=DATE:' + date.replace(/-/g,''), 'DTEND;VALUE=DATE:' + ymd(n).replace(/-/g,''));
+  } else {
+    const st = new Date(date + 'T' + $('start').value + ':00');
+    let en = new Date(date + 'T' + ($('end').value || $('start').value) + ':00');
+    if (en <= st) en = new Date(st.getTime() + 3600000);
+    const z = d => d.toISOString().replace(/[-:]/g,'').replace(/\.\d+/,'');
+    L.push('DTSTART:' + z(st), 'DTEND:' + z(en));
+  }
+  if ($('where').value.trim()) L.push('LOCATION:' + esc($('where').value.trim()));
+  if ($('invite').checked && $('doug').value.trim()) L.push('ATTENDEE;RSVP=TRUE:mailto:' + $('doug').value.trim());
+  L.push('END:VEVENT','END:VCALENDAR');
+  return L.join('\r\n');
+}
+$('ics').addEventListener('click', e => {
+  e.preventDefault();
+  const blob = new Blob([icsText()], {type:'text/calendar'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = ($('title').value.trim().replace(/[^\w ]+/g,'').slice(0,40) || 'event') + '.ics';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+});
 
 ['title','date','start','end','where','invite','allday'].forEach(id => $(id).addEventListener('input', () => { syncTimes(); build(); }));
 $('said').addEventListener('input', () => apply(parse($('said').value)));
