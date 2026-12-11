@@ -311,6 +311,7 @@ if (!SR) {
   mic.addEventListener('click', () => { if (listening) rec.stop(); else { try { rec.start(); } catch (e) {} } });
 }
 syncTimes(); build();
+if ('serviceWorker' in navigator) { try { navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) {} }
 }
 </script>
 </body>
